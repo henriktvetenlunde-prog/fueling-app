@@ -83,7 +83,7 @@ sweatSlider.addEventListener('input', () => {
   const i = parseInt(sweatSlider.value);
   state.sweatRate = SWEAT_PROFILES[i];
   document.getElementById('sweat-label').textContent =
-    SWEAT_PROFILES[i].charAt(0).toUpperCase() + SWEAT_PROFILES[i].slice(1).replace('-', '-');
+    SWEAT_PROFILES[i].split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('-');
   document.getElementById('sweat-desc').textContent = SWEAT_DESCS[i];
 });
 
@@ -125,6 +125,79 @@ document.getElementById('flask-tabs').querySelectorAll('.flask-tab').forEach(btn
     state.flaskSize = btn.dataset.flask === 'full' ? 'full' : parseInt(btn.dataset.flask);
     renderRecipe();
   });
+});
+
+// ── WEATHER ────────────────────────────────────────────────────────────
+const YR_SYMBOLS = {
+  clearsky:           '☀️', partlycloudy:        '⛅', cloudy:       '☁️',
+  fair:               '🌤️', fog:                 '🌫️', heavyrain:   '🌧️',
+  rain:               '🌦️', lightrain:           '🌦️', snow:        '❄️',
+  sleet:              '🌨️', thunder:             '⛈️', default:     '🌡️',
+};
+
+function yrSymbolToEmoji(symbol) {
+  const key = Object.keys(YR_SYMBOLS).find(k => symbol.includes(k));
+  return YR_SYMBOLS[key] || YR_SYMBOLS.default;
+}
+
+function sweatNote(tempC) {
+  if (tempC < 10) return 'Cool conditions — standard fluid targets.';
+  if (tempC < 20) return 'Mild conditions — slightly increased fluid needs.';
+  if (tempC < 28) return 'Warm conditions — increased fluid needs.';
+  return 'Hot conditions — significantly increased fluid needs.';
+}
+
+document.getElementById('btn-fetch-weather').addEventListener('click', async () => {
+  const city = document.getElementById('location-input').value.trim();
+  if (!city) return;
+
+  const btn = document.getElementById('btn-fetch-weather');
+  btn.textContent = '…';
+  btn.disabled = true;
+
+  try {
+    // 1. Geocode
+    const geoRes = await fetch(
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(city)}&format=json&limit=1`,
+      { headers: { 'Accept-Language': 'en' } }
+    );
+    const geoData = await geoRes.json();
+    if (!geoData.length) throw new Error('Location not found');
+
+    const { lat, lon, display_name } = geoData[0];
+    const shortName = display_name.split(',').slice(0, 2).join(', ');
+
+    // 2. Fetch weather
+    const wxRes = await fetch(
+      `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${parseFloat(lat).toFixed(4)}&lon=${parseFloat(lon).toFixed(4)}`,
+      { headers: { 'User-Agent': 'FuelingApp/1.0 (contact@fuelplan.app)' } }
+    );
+    const wxData = await wxRes.json();
+    const current = wxData.properties.timeseries[0].data;
+    const tempC = current.instant.details.air_temperature;
+    const symbol = current.next_1_hours?.summary?.symbol_code || 'default';
+
+    state.weather = { tempC, symbol, city: shortName };
+
+    // Render
+    const el = document.getElementById('weather-result');
+    el.classList.remove('hidden');
+    el.innerHTML = `
+      <span class="weather-emoji">${yrSymbolToEmoji(symbol)}</span>
+      <div>
+        <div class="weather-city">${shortName}</div>
+        <div class="weather-detail">${symbol.replace(/_/g, ' ')} · ${tempC}°C</div>
+        <div class="weather-note">${sweatNote(tempC)}</div>
+      </div>`;
+  } catch (err) {
+    const el = document.getElementById('weather-result');
+    el.classList.remove('hidden');
+    el.innerHTML =
+      `<span class="weather-emoji">⚠️</span><div class="weather-detail">${err.message || 'Could not fetch weather. Check city name.'}</div>`;
+  } finally {
+    btn.textContent = 'Get Weather';
+    btn.disabled = false;
+  }
 });
 
 // ── STUBS (implemented in Tasks 7–9) ───────────────────────────────────
