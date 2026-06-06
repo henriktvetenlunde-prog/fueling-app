@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FuelPlan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- SCREEN 1: FUELING PROFILE -->
+  <div id="screen-profile" class="screen active">
+    <div class="screen-inner">
+      <h1 class="page-title"><span class="title-icon">⚙️</span> Fueling Profile</h1>
+
+      <div class="card">
+        <div class="card-title">Physiological Profile</div>
+
+        <div class="field-row">
+          <label for="weight-input">Body Weight</label>
+          <div class="unit-toggle">
+            <button class="unit-btn active" data-unit="kg">kg</button>
+            <button class="unit-btn" data-unit="lbs">lbs</button>
+          </div>
+        </div>
+        <input type="number" id="weight-input" value="80" min="30" max="300">
+
+        <label for="gi-level">GI Training <span class="info-icon">ⓘ</span></label>
+        <select id="gi-level">
+          <option value="minimal">Minimally GI Trained</option>
+          <option value="moderate" selected>Moderately GI Trained</option>
+          <option value="well">Well GI Trained</option>
+          <option value="elite">Highly GI Trained (Elite)</option>
+        </select>
+        <p class="field-hint">GI training level affects how many carbs your gut can absorb per hour.</p>
+      </div>
+
+      <div class="card">
+        <div class="field-row">
+          <label class="label-bold">Sweat Rate Profile <span class="info-icon">ⓘ</span></label>
+          <span class="badge badge-red" id="sweat-label">Medium</span>
+        </div>
+        <input type="range" id="sweat-rate" min="0" max="4" value="2">
+        <div class="slider-labels">
+          <span>LOW</span><span>MOD-LOW</span><span>MEDIUM</span><span>MOD-HIGH</span><span>HIGH</span>
+        </div>
+        <p class="field-hint italic" id="sweat-desc">Medium Sweat Profile: uses average science-based temperature baseline calculations.</p>
+      </div>
+
+      <button class="btn-primary" id="btn-to-inputs">Continue →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: INPUTS + YOUR PLAN -->
+  <div id="screen-main" class="screen">
+    <div class="screen-inner">
+      <div class="tabs">
+        <div class="tab active" id="tab-inputs">Inputs<div class="tab-underline"></div></div>
+        <div class="tab" id="tab-plan">Your Plan<div class="tab-underline"></div></div>
+      </div>
+
+      <!-- INPUTS TAB -->
+      <div id="panel-inputs">
+
+        <div class="card">
+          <div class="card-title">Session Duration</div>
+          <div class="duration-row">
+            <div class="duration-field">
+              <label for="duration-hours">Hours</label>
+              <input type="number" id="duration-hours" value="1" min="0" max="24">
+            </div>
+            <div class="duration-field">
+              <label for="duration-minutes">Minutes</label>
+              <input type="number" id="duration-minutes" value="0" min="0" max="59">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Average HR Zone (% of Max)</div>
+          <div class="zone-picker" id="zone-picker">
+            <button class="zone-btn" data-zone="1">Zone 1<span>&lt;60%</span></button>
+            <button class="zone-btn" data-zone="2">Zone 2<span>60–70%</span></button>
+            <button class="zone-btn active" data-zone="3">Zone 3<span>70–80%</span></button>
+            <button class="zone-btn" data-zone="4">Zone 4<span>80–90%</span></button>
+            <button class="zone-btn" data-zone="5">Zone 5<span>&gt;90%</span></button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Training Weather</div>
+          <div class="weather-input-row">
+            <input type="text" id="location-input" placeholder="Enter city / location…">
+            <button class="btn-secondary" id="btn-fetch-weather">Get Weather</button>
+          </div>
+          <div id="weather-result" class="weather-result hidden"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Strategy Options</div>
+          <div class="strategy-list">
+            <div class="strategy-row">
+              <span>Include Caffeine Strategy</span>
+              <label class="toggle"><input type="checkbox" id="strat-caffeine" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="strategy-row">
+              <span>Include Bicarb Strategy</span>
+              <label class="toggle"><input type="checkbox" id="strat-bicarb"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="strategy-row">
+              <span>Use DIY Low-Cost Sports Drink</span>
+              <label class="toggle"><input type="checkbox" id="strat-diy-drink" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="strategy-row">
+              <span>Use DIY Low-Cost Energy Gel</span>
+              <label class="toggle"><input type="checkbox" id="strat-diy-gel"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="strategy-row">
+              <span>Use Commercial Products</span>
+              <label class="toggle"><input type="checkbox" id="strat-commercial"><span class="toggle-slider"></span></label>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btn-to-plan">See Your Plan →</button>
+      </div>
+
+      <!-- YOUR PLAN TAB -->
+      <div id="panel-plan" class="hidden">
+
+        <div class="card">
+          <div class="plan-summary-header">
+            <div class="section-heading">Summary</div>
+            <div class="total-energy">
+              TOTAL ENERGY<br>
+              <span class="total-energy-val" id="plan-kcal">— kcal</span>
+            </div>
+          </div>
+          <div class="duration-display">
+            <div class="duration-display-label">Duration</div>
+            <div class="duration-display-value" id="plan-duration">—:——</div>
+          </div>
+          <div class="gauges" id="plan-gauges">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-heading">Visual Timeline</div>
+          <div class="timeline" id="plan-timeline">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="card" id="recipe-card">
+          <div class="recipe-header">
+            <span class="recipe-icon">💧</span>
+            <div>
+              <div class="recipe-title" id="recipe-title">Your Homemade Sports Drink Recipe</div>
+              <div class="recipe-sub" id="recipe-sub"></div>
+            </div>
+          </div>
+          <div class="flask-tabs" id="flask-tabs">
+            <button class="flask-tab active" data-flask="500">Per 500ml Flask</button>
+            <button class="flask-tab" data-flask="750">Per 750ml Flask</button>
+            <button class="flask-tab" data-flask="full">Entire Prep</button>
+          </div>
+          <div class="ingredients" id="recipe-ingredients">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
