@@ -1,0 +1,170 @@
+/* === RESET & BASE === */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --red:       #e30613;
+  --red-dark:  #b30410;
+  --red-tint:  #fde7e9;
+  --bg:        #0d1b2a;
+  --surface:   #132336;
+  --surface2:  #0d1b2a;
+  --border:    #2a3f58;
+  --text:      #e0e8f0;
+  --muted:     #6b7280;
+  --white:     #ffffff;
+  --green:     #2ecc71;
+}
+
+body {
+  font-family: 'Lato', sans-serif;
+  font-weight: 400;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: 24px 16px 48px;
+}
+
+/* === SCREENS === */
+.screen { display: none; width: 100%; max-width: 440px; }
+.screen.active { display: block; }
+.screen-inner { display: flex; flex-direction: column; gap: 0; }
+
+/* === CARD === */
+.card {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 22px 20px;
+  margin-bottom: 14px;
+}
+.card-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+/* === PAGE TITLE === */
+.page-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--white);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0 16px;
+}
+.title-icon { font-size: 20px; }
+
+/* === LABELS & HINTS === */
+label, .label-bold {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.field-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+.field-hint.italic { font-style: italic; }
+.info-icon { font-size: 12px; color: var(--muted); }
+
+/* === INPUTS === */
+input[type="number"],
+input[type="text"],
+select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: 'Lato', sans-serif;
+  font-size: 18px;
+  padding: 13px 15px;
+  outline: none;
+  transition: border-color .2s;
+  margin-bottom: 14px;
+}
+input:focus, select:focus { border-color: var(--red); }
+select { font-size: 15px; cursor: pointer; }
+option { background: var(--surface); }
+
+/* === FIELD ROW === */
+.field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.field-row label { margin-bottom: 0; }
+
+/* === BADGE === */
+.badge { padding: 4px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; }
+.badge-red { background: var(--red); color: var(--white); }
+
+/* === UNIT TOGGLE === */
+.unit-toggle { display: flex; gap: 4px; }
+.unit-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  color: var(--muted);
+  font-family: 'Lato', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 5px 14px;
+  cursor: pointer;
+  transition: all .2s;
+}
+.unit-btn.active { background: var(--red); border-color: var(--red); color: var(--white); }
+
+/* === SLIDER === */
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--red);
+  margin: 6px 0 4px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.5px;
+}
+
+/* === BUTTONS === */
+.btn-primary {
+  width: 100%;
+  background: var(--red);
+  border: none;
+  border-radius: 12px;
+  color: var(--white);
+  font-family: 'Lato', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 16px;
+  cursor: pointer;
+  margin-bottom: 14px;
+  transition: background .2s;
+}
+.btn-primary:hover { background: var(--red-dark); }
+
+.btn-secondary {
+  background: var(--red);
+  border: none;
+  border-radius: 10px;
+  color: var(--white);
+  font-family: 'Lato', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 16px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .2s;
+}
+.btn-secondary:hover { background: var(--red-dark); }
