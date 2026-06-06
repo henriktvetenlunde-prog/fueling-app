@@ -40,7 +40,7 @@
 
       <div class="card">
         <div class="field-row">
-          <label class="label-bold">Sweat Rate Profile <span class="info-icon">ⓘ</span></label>
+          <label for="sweat-rate" class="label-bold">Sweat Rate Profile <span class="info-icon">ⓘ</span></label>
           <span class="badge badge-red" id="sweat-label">Medium</span>
         </div>
         <input type="range" id="sweat-rate" min="0" max="4" value="2">
@@ -103,24 +103,24 @@
           <div class="card-title">Strategy Options</div>
           <div class="strategy-list">
             <div class="strategy-row">
-              <span>Include Caffeine Strategy</span>
-              <label class="toggle"><input type="checkbox" id="strat-caffeine" checked><span class="toggle-slider"></span></label>
+              <span id="label-caffeine">Include Caffeine Strategy</span>
+              <label class="toggle"><input type="checkbox" id="strat-caffeine" aria-labelledby="label-caffeine" checked><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span>Include Bicarb Strategy</span>
-              <label class="toggle"><input type="checkbox" id="strat-bicarb"><span class="toggle-slider"></span></label>
+              <span id="label-bicarb">Include Bicarb Strategy</span>
+              <label class="toggle"><input type="checkbox" id="strat-bicarb" aria-labelledby="label-bicarb"><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span>Use DIY Low-Cost Sports Drink</span>
-              <label class="toggle"><input type="checkbox" id="strat-diy-drink" checked><span class="toggle-slider"></span></label>
+              <span id="label-diy-drink">Use DIY Low-Cost Sports Drink</span>
+              <label class="toggle"><input type="checkbox" id="strat-diy-drink" aria-labelledby="label-diy-drink" checked><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span>Use DIY Low-Cost Energy Gel</span>
-              <label class="toggle"><input type="checkbox" id="strat-diy-gel"><span class="toggle-slider"></span></label>
+              <span id="label-diy-gel">Use DIY Low-Cost Energy Gel</span>
+              <label class="toggle"><input type="checkbox" id="strat-diy-gel" aria-labelledby="label-diy-gel"><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span>Use Commercial Products</span>
-              <label class="toggle"><input type="checkbox" id="strat-commercial"><span class="toggle-slider"></span></label>
+              <span id="label-commercial">Use Commercial Products</span>
+              <label class="toggle"><input type="checkbox" id="strat-commercial" aria-labelledby="label-commercial"><span class="toggle-slider"></span></label>
             </div>
           </div>
         </div>
