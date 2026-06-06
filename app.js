@@ -231,7 +231,8 @@ function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr) {
     const y1 = cy + r * Math.sin(startAngle);
     const x2 = cx + r * Math.cos(endAngle);
     const y2 = cy + r * Math.sin(endAngle);
-    const largeArc = pct > 0.5 ? 1 : 0;
+    // Fill arc spans at most π (180°), so the SVG large-arc-flag is always 0.
+    const largeArc = 0;
 
     return `<div class="gauge-wrap">
       <div class="gauge-label">${g.label}</div>
