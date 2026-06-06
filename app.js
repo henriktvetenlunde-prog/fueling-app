@@ -8,7 +8,7 @@ const state = {
   giLevel: 'moderate',
   sweatRate: 'medium',
   hours: 1,
-  minutes: 30,
+  minutes: 0,
   hrZone: 3,
   weather: null,       // { tempC, symbol, city, condition }
   strategies: {
@@ -59,18 +59,14 @@ weightInput.addEventListener('input', () => {
 
 document.querySelectorAll('.unit-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (btn.dataset.unit === state.weightUnit) return;
     document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     state.weightUnit = btn.dataset.unit;
-    // Convert displayed value
-    const current = parseFloat(weightInput.value) || 80;
-    if (state.weightUnit === 'lbs') {
-      weightInput.value = Math.round(current * 2.205);
-      state.weightKg = current;
-    } else {
-      weightInput.value = Math.round(current / 2.205);
-      state.weightKg = parseFloat(weightInput.value);
-    }
+    // weightKg stays canonical; re-render the display in the new unit.
+    weightInput.value = state.weightUnit === 'lbs'
+      ? Math.round(state.weightKg * 2.205)
+      : Math.round(state.weightKg);
   });
 });
 
@@ -140,11 +136,18 @@ function yrSymbolToEmoji(symbol) {
   return YR_SYMBOLS[key] || YR_SYMBOLS.default;
 }
 
+// Thresholds mirror HEAT_MODIFIER in calc.js so the note matches the fluid calc.
 function sweatNote(tempC) {
-  if (tempC < 10) return 'Cool conditions — standard fluid targets.';
+  if (tempC <= 15) return 'Cool conditions — standard fluid targets.';
   if (tempC < 20) return 'Mild conditions — slightly increased fluid needs.';
   if (tempC < 28) return 'Warm conditions — increased fluid needs.';
   return 'Hot conditions — significantly increased fluid needs.';
+}
+
+// Escape external (Nominatim / met.no) strings before they reach innerHTML.
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 document.getElementById('btn-fetch-weather').addEventListener('click', async () => {
@@ -185,15 +188,15 @@ document.getElementById('btn-fetch-weather').addEventListener('click', async () 
     el.innerHTML = `
       <span class="weather-emoji">${yrSymbolToEmoji(symbol)}</span>
       <div>
-        <div class="weather-city">${shortName}</div>
-        <div class="weather-detail">${symbol.replace(/_/g, ' ')} · ${tempC}°C</div>
+        <div class="weather-city">${escapeHtml(shortName)}</div>
+        <div class="weather-detail">${escapeHtml(symbol.replace(/_/g, ' '))} · ${tempC}°C</div>
         <div class="weather-note">${sweatNote(tempC)}</div>
       </div>`;
   } catch (err) {
     const el = document.getElementById('weather-result');
     el.classList.remove('hidden');
     el.innerHTML =
-      `<span class="weather-emoji">⚠️</span><div class="weather-detail">${err.message || 'Could not fetch weather. Check city name.'}</div>`;
+      `<span class="weather-emoji">⚠️</span><div class="weather-detail">${escapeHtml(err.message || 'Could not fetch weather. Check city name.')}</div>`;
   } finally {
     btn.textContent = 'Get Weather';
     btn.disabled = false;
