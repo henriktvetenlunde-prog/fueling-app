@@ -200,7 +200,141 @@ document.getElementById('btn-fetch-weather').addEventListener('click', async () 
   }
 });
 
-// ── STUBS (implemented in Tasks 7–9) ───────────────────────────────────
-function renderPlan() {}
-function renderTimeline() {}
-function renderRecipe() {}
+// ── RENDER PLAN ────────────────────────────────────────────────────────
+function getPlanValues() {
+  const totalMinutes = state.hours * 60 + state.minutes;
+  const durationHours = totalMinutes / 60;
+  const tempC = state.weather?.tempC ?? 15;
+
+  const carbsPerHr = calcCarbs(durationHours, state.giLevel, state.hrZone);
+  const fluidsPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
+  const sodiumPerHr = calcSodium(state.sweatRate, fluidsPerHr);
+  const totalKcal = calcKcal(carbsPerHr, durationHours);
+  const timeline = calcTimeline(totalMinutes);
+
+  return { totalMinutes, durationHours, carbsPerHr, fluidsPerHr, sodiumPerHr, totalKcal, timeline };
+}
+
+function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr) {
+  const gauges = [
+    { label: 'Carbs /hr', value: carbsPerHr, unit: 'g',  max: 120 },
+    { label: 'Fluids /hr', value: fluidsPerHr, unit: 'ml', max: 1000 },
+    { label: 'Sodium /hr', value: sodiumPerHr, unit: 'mg', max: 1500 },
+  ];
+
+  document.getElementById('plan-gauges').innerHTML = gauges.map(g => {
+    const pct = Math.min(g.value / g.max, 1);
+    const r = 36; const cx = 45; const cy = 50;
+    const startAngle = Math.PI;
+    const endAngle = startAngle + pct * Math.PI;
+    const x1 = cx + r * Math.cos(startAngle);
+    const y1 = cy + r * Math.sin(startAngle);
+    const x2 = cx + r * Math.cos(endAngle);
+    const y2 = cy + r * Math.sin(endAngle);
+    const largeArc = pct > 0.5 ? 1 : 0;
+
+    return `<div class="gauge-wrap">
+      <div class="gauge-label">${g.label}</div>
+      <svg class="gauge-svg" viewBox="0 0 90 56" width="90" height="56">
+        <path d="M${cx - r},${cy} A${r},${r} 0 0,1 ${cx + r},${cy}"
+          fill="none" stroke="#1a2d42" stroke-width="8" stroke-linecap="round"/>
+        <path d="M${x1},${y1} A${r},${r} 0 ${largeArc},1 ${x2},${y2}"
+          fill="none" stroke="#2ecc71" stroke-width="8" stroke-linecap="round"/>
+        <text x="${cx}" y="44" text-anchor="middle" fill="#fff"
+          font-family="Lato,sans-serif" font-size="17" font-weight="700">${g.value}</text>
+        <text x="${cx}" y="55" text-anchor="middle" fill="#6b7280"
+          font-family="Lato,sans-serif" font-size="9">${g.unit}</text>
+      </svg>
+      <div class="gauge-target">Target: ${g.value}${g.unit}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderPlan() {
+  const { totalMinutes, durationHours, carbsPerHr, fluidsPerHr, sodiumPerHr, totalKcal, timeline } = getPlanValues();
+
+  const h = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
+  const m = (totalMinutes % 60).toString().padStart(2, '0');
+  document.getElementById('plan-duration').textContent = `${h}:${m}`;
+  document.getElementById('plan-kcal').textContent = `${totalKcal} kcal`;
+
+  renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr);
+  renderTimeline(timeline, totalMinutes);
+  renderRecipe();
+}
+
+// ── RENDER TIMELINE ────────────────────────────────────────────────────
+function renderTimeline(eventMinutes, totalMinutes) {
+  const allPoints = [0, ...eventMinutes, totalMinutes];
+  const dotsHtml = allPoints.map((t, i) => {
+    if (i === 0) return `<div class="tdot tdot-start" title="Start">☕</div>`;
+    if (i === allPoints.length - 1) return `<div class="tdot tdot-stop" title="Finish">■</div>`;
+    return `<div class="tdot tdot-water" title="${t} min">💧</div>`;
+  }).join('');
+
+  const endLabel = totalMinutes >= 60
+    ? `${(totalMinutes / 60).toFixed(1).replace('.0', '')}h`
+    : `${totalMinutes}m`;
+  const midMin = Math.round(totalMinutes / 2);
+  const midLabel = midMin >= 60
+    ? `${(midMin / 60).toFixed(1).replace('.0', '')}h`
+    : `${midMin}m`;
+
+  document.getElementById('plan-timeline').innerHTML = `
+    <div class="timeline-track">
+      <div class="timeline-dots">${dotsHtml}</div>
+    </div>
+    <div class="timeline-markers">
+      <span>0h</span><span>${midLabel}</span><span>${endLabel}</span>
+    </div>`;
+}
+
+// ── RENDER RECIPE ──────────────────────────────────────────────────────
+function renderRecipe() {
+  const recipeCard = document.getElementById('recipe-card');
+  const showDiy = state.strategies.diyDrink || state.strategies.diyGel;
+  recipeCard.classList.toggle('hidden', !showDiy);
+  if (!showDiy) return;
+
+  const { carbsPerHr, fluidsPerHr, sodiumPerHr, durationHours } = getPlanValues();
+  const diyAdvanced = state.strategies.diyGel;
+
+  let flaskMl;
+  if (state.flaskSize === 'full') {
+    flaskMl = Math.round(fluidsPerHr * durationHours);
+  } else {
+    flaskMl = state.flaskSize;
+  }
+
+  const recipe = calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, diyAdvanced);
+
+  const ratio = diyAdvanced ? '1:0.8 Ratio' : '1:1 Ratio';
+  const label = state.flaskSize === 'full'
+    ? `Entire prep (${Math.round(durationHours * 10) / 10}h)`
+    : `Per ${flaskMl}ml Flask`;
+
+  document.getElementById('recipe-title').textContent =
+    state.strategies.diyDrink ? 'Your Homemade Sports Drink Recipe' : 'Your Homemade Energy Gel Recipe';
+  document.getElementById('recipe-sub').textContent =
+    `${label} · ${ratio} · Overall G:F is ${diyAdvanced ? '1:0.80' : '1:1'}`;
+
+  const ingr = recipe.sugarG !== null
+    ? [
+        { amount: `${recipe.waterMl}ml`, name: 'Plain Water', isWater: true },
+        { amount: `${recipe.sugarG}g`,   name: 'Table Sugar', isWater: false },
+        { amount: `${recipe.saltG}g`,    name: 'Table Salt',  isWater: false },
+      ]
+    : [
+        { amount: `${recipe.waterMl}ml`,      name: 'Plain Water',  isWater: true },
+        { amount: `${recipe.maltodextrinG}g`,  name: 'Maltodextrin', isWater: false },
+        { amount: `${recipe.fructoseG}g`,      name: 'Fructose',     isWater: false },
+        { amount: `${recipe.saltG}g`,          name: 'Table Salt',   isWater: false },
+      ];
+
+  document.getElementById('recipe-ingredients').innerHTML = ingr.map(i =>
+    `<div class="ingredient">
+      <div class="ingredient-amount${i.isWater ? ' water' : ''}">${i.amount}</div>
+      <div class="ingredient-name">${i.name}</div>
+    </div>`
+  ).join('');
+}
