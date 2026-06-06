@@ -153,6 +153,7 @@ input[type="range"] {
   transition: background .2s;
 }
 .btn-primary:hover { background: var(--red-dark); }
+.btn-primary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
 .btn-secondary {
   background: var(--red);
@@ -168,3 +169,4 @@ input[type="range"] {
   transition: background .2s;
 }
 .btn-secondary:hover { background: var(--red-dark); }
+.btn-secondary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
