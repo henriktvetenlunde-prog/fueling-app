@@ -1,5 +1,5 @@
 // app.js
-import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcSchedule } from './calc.js';
+import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcSchedule, FLUID_TARGET_ML } from './calc.js';
 
 // ── STATE ──────────────────────────────────────────────────────────────
 const state = {
@@ -337,19 +337,32 @@ function getPlanValues() {
   const carbsPerHr = state.customCarbs.enabled
     ? state.customCarbs.value
     : calcCarbs(durationHours, state.giLevel, state.hrZone);
-  const fluidsPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
-  const sodiumPerHr = calcSodium(state.sweatRate, fluidsPerHr);
+  const fluidsPerHr = FLUID_TARGET_ML;
+  const sweatLossPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
+  const sodiumPerHr = calcSodium(state.sweatRate, sweatLossPerHr);
   const totalKcal = calcKcal(carbsPerHr, durationHours);
   const timeline = calcTimeline(totalMinutes);
 
-  return { totalMinutes, durationHours, carbsPerHr, fluidsPerHr, sodiumPerHr, totalKcal, timeline };
+  return { totalMinutes, carbsPerHr, fluidsPerHr, sweatLossPerHr, sodiumPerHr, totalKcal, timeline };
 }
 
-function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr) {
+function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr, sweatLossPerHr) {
+  const replacePct = Math.round((fluidsPerHr / sweatLossPerHr) * 100);
+  const fluidTooltip = `
+    <span class="tooltip-wrap">
+      <button class="info-btn" aria-label="Fluid and sweat balance">ⓘ</button>
+      <span class="tooltip" role="tooltip">
+        <strong>Fluid &amp; sweat balance</strong><br>
+        Est. sweat loss: ~${sweatLossPerHr} ml/hr<br>
+        Planned intake: ${fluidsPerHr} ml/hr (~${replacePct}%)<br>
+        Replacing 100% of sweat loss during a workout isn't ideal.
+      </span>
+    </span>`;
+
   const gauges = [
-    { label: 'Carbs /hr', value: carbsPerHr, unit: 'g',  max: 120 },
-    { label: 'Fluids /hr', value: fluidsPerHr, unit: 'ml', max: 1000 },
-    { label: 'Sodium /hr', value: sodiumPerHr, unit: 'mg', max: 1500 },
+    { label: 'Carbs /hr', value: carbsPerHr, unit: 'g',  max: 120,  extra: '' },
+    { label: 'Fluids /hr', value: fluidsPerHr, unit: 'ml', max: 1000, extra: fluidTooltip },
+    { label: 'Sodium /hr', value: sodiumPerHr, unit: 'mg', max: 1500, extra: '' },
   ];
 
   document.getElementById('plan-gauges').innerHTML = gauges.map(g => {
@@ -376,34 +389,38 @@ function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr) {
         <text x="${cx}" y="55" text-anchor="middle" fill="#6b7280"
           font-family="Lato,sans-serif" font-size="9">${g.unit}</text>
       </svg>
-      <div class="gauge-target">Target: ${g.value}${g.unit}</div>
+      <div class="gauge-target">Target: ${g.value}${g.unit}${g.extra}</div>
     </div>`;
   }).join('');
 }
 
 function renderPlan() {
-  const { totalMinutes, durationHours, carbsPerHr, fluidsPerHr, sodiumPerHr, totalKcal, timeline } = getPlanValues();
+  const { totalMinutes, carbsPerHr, fluidsPerHr, sweatLossPerHr, sodiumPerHr, totalKcal, timeline } = getPlanValues();
 
   const h = Math.floor(totalMinutes / 60).toString().padStart(2, '0');
   const m = (totalMinutes % 60).toString().padStart(2, '0');
   document.getElementById('plan-duration').textContent = `${h}:${m}`;
   document.getElementById('plan-kcal').textContent = `${totalKcal} kcal`;
 
-  renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr);
-  renderTimeline(timeline, totalMinutes);
+  renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr, sweatLossPerHr);
+  renderTimeline(timeline, totalMinutes, state.strategies.caffeine);
   renderSchedule();
   renderRecipe();
   renderCommercial();
 }
 
 // ── RENDER TIMELINE ────────────────────────────────────────────────────
-function renderTimeline(eventMinutes, totalMinutes) {
-  const allPoints = [0, ...eventMinutes, totalMinutes];
-  const dotsHtml = allPoints.map((t, i) => {
-    if (i === 0) return `<div class="tdot tdot-start" title="Start">☕</div>`;
-    if (i === allPoints.length - 1) return `<div class="tdot tdot-stop" title="Finish">■</div>`;
-    return `<div class="tdot tdot-water" title="${t} min">💧</div>`;
-  }).join('');
+const SVG_PLAY = '<svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="#fff"/></svg>';
+const SVG_COFFEE = '<svg width="11" height="11" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h10v4a5 5 0 0 1-10 0V9z" fill="#fff"/><path d="M15 10h1.5a2 2 0 0 1 0 4H15" stroke="#fff" fill="none" stroke-width="1.6"/><path d="M8 3.5v2.5M12 3.5v2.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+function renderTimeline(eventMinutes, totalMinutes, caffeineOn) {
+  const dots = [];
+  if (caffeineOn) dots.push(`<div class="tdot tdot-caffeine" title="Caffeine pre-load (-1 h)">${SVG_COFFEE}</div>`);
+  dots.push(`<div class="tdot tdot-start" title="Start">${SVG_PLAY}</div>`);
+  for (const t of eventMinutes) {
+    dots.push(`<div class="tdot tdot-water" title="${t} min">💧</div>`);
+  }
+  dots.push(`<div class="tdot tdot-stop" title="Finish">■</div>`);
 
   const endLabel = totalMinutes >= 60
     ? `${(totalMinutes / 60).toFixed(1).replace('.0', '')}h`
@@ -412,13 +429,14 @@ function renderTimeline(eventMinutes, totalMinutes) {
   const midLabel = midMin >= 60
     ? `${(midMin / 60).toFixed(1).replace('.0', '')}h`
     : `${midMin}m`;
+  const startLabel = caffeineOn ? '-1 h' : '0h';
 
   document.getElementById('plan-timeline').innerHTML = `
     <div class="timeline-track">
-      <div class="timeline-dots">${dotsHtml}</div>
+      <div class="timeline-dots">${dots.join('')}</div>
     </div>
     <div class="timeline-markers">
-      <span>0h</span><span>${midLabel}</span><span>${endLabel}</span>
+      <span>${startLabel}</span><span>${midLabel}</span><span>${endLabel}</span>
     </div>`;
 }
 
