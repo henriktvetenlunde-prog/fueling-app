@@ -1,5 +1,5 @@
 // app.js
-import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe } from './calc.js';
+import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcSchedule } from './calc.js';
 
 // ── STATE ──────────────────────────────────────────────────────────────
 const state = {
@@ -13,7 +13,6 @@ const state = {
   weather: null,       // { tempC, symbol, city, condition }
   strategies: {
     caffeine: true,
-    bicarb: false,
     diyDrink: true,
     commercial: false,
   },
@@ -23,6 +22,8 @@ const state = {
     sodiumSource: 'table-salt', // 'table-salt' | 'sea-salt' | 'sodium-citrate'
   },
   flaskSize: 500,
+  customCarbs: { enabled: false, value: 90 },  // 20-150 g/hr override
+  commercialProduct: 'gel160',
 };
 
 const SWEAT_PROFILES = ['low', 'mod-low', 'medium', 'mod-high', 'high'];
@@ -136,7 +137,6 @@ document.getElementById('zone-picker').querySelectorAll('.zone-btn').forEach(btn
 // Strategy toggles
 const stratMap = {
   'strat-caffeine':   'caffeine',
-  'strat-bicarb':     'bicarb',
   'strat-diy-drink':  'diyDrink',
   'strat-commercial': 'commercial',
 };
@@ -203,6 +203,50 @@ function syncDiyConfigVisibility() {
 }
 document.getElementById('strat-diy-drink').addEventListener('change', syncDiyConfigVisibility);
 syncDiyConfigVisibility();
+
+// ── CARB TARGET OVERRIDE ───────────────────────────────────────────────
+const customToggle = document.getElementById('custom-carbs-toggle');
+const customSlider = document.getElementById('custom-carbs-slider');
+
+function setCustomCarbLabel() {
+  document.getElementById('custom-carbs-label').textContent = `${state.customCarbs.value} g/hr`;
+}
+
+customToggle.addEventListener('change', () => {
+  state.customCarbs.enabled = customToggle.checked;
+  if (customToggle.checked) {
+    // Start from the currently calculated target, clamped to the slider range.
+    const durationHours = (state.hours * 60 + state.minutes) / 60;
+    const calculated = calcCarbs(durationHours, state.giLevel, state.hrZone);
+    const v = Math.min(150, Math.max(20, Math.round(calculated / 5) * 5));
+    state.customCarbs.value = v;
+    customSlider.value = v;
+    setCustomCarbLabel();
+  }
+  document.getElementById('custom-carbs-group').classList.toggle('hidden', !customToggle.checked);
+});
+
+customSlider.addEventListener('input', () => {
+  state.customCarbs.value = parseInt(customSlider.value);
+  setCustomCarbLabel();
+});
+
+// ── COMMERCIAL PRODUCT ─────────────────────────────────────────────────
+const COMMERCIAL_PRODUCTS = {
+  gel100: { name: 'Maurten Gel 100',       carbs: 25, note: 'per gel' },
+  gel160: { name: 'Maurten Gel 160',       carbs: 40, note: 'per gel' },
+  mix320: { name: 'Maurten Drink Mix 320', carbs: 80, note: 'per 500ml serving' },
+};
+
+document.getElementById('commercial-product').addEventListener('change', e => {
+  state.commercialProduct = e.target.value;
+});
+
+function syncCommercialVisibility() {
+  document.getElementById('commercial-group').classList.toggle('hidden', !state.strategies.commercial);
+}
+document.getElementById('strat-commercial').addEventListener('change', syncCommercialVisibility);
+syncCommercialVisibility();
 
 // ── WEATHER ────────────────────────────────────────────────────────────
 const YR_SYMBOLS = {
@@ -290,7 +334,9 @@ function getPlanValues() {
   const durationHours = totalMinutes / 60;
   const tempC = state.weather?.tempC ?? 15;
 
-  const carbsPerHr = calcCarbs(durationHours, state.giLevel, state.hrZone);
+  const carbsPerHr = state.customCarbs.enabled
+    ? state.customCarbs.value
+    : calcCarbs(durationHours, state.giLevel, state.hrZone);
   const fluidsPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
   const sodiumPerHr = calcSodium(state.sweatRate, fluidsPerHr);
   const totalKcal = calcKcal(carbsPerHr, durationHours);
@@ -345,7 +391,9 @@ function renderPlan() {
 
   renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr);
   renderTimeline(timeline, totalMinutes);
+  renderSchedule();
   renderRecipe();
+  renderCommercial();
 }
 
 // ── RENDER TIMELINE ────────────────────────────────────────────────────
@@ -413,4 +461,39 @@ function renderRecipe() {
       <div class="ingredient-name">${i.name}</div>
     </div>`
   ).join('');
+}
+
+// ── RENDER SCHEDULE ────────────────────────────────────────────────────
+function renderSchedule() {
+  const { totalMinutes, carbsPerHr, fluidsPerHr } = getPlanValues();
+  const product = COMMERCIAL_PRODUCTS[state.commercialProduct];
+  const rows = calcSchedule({
+    totalMinutes, carbsPerHr, fluidsPerHr,
+    weightKg: state.weightKg,
+    caffeineOn: state.strategies.caffeine,
+    diyDrinkOn: state.strategies.diyDrink,
+    commercialOn: state.strategies.commercial,
+    product: { name: product.name, carbs: product.carbs },
+  });
+  document.getElementById('schedule-body').innerHTML = rows.map(r =>
+    `<tr><td class="sched-time">${r.timeLabel}</td><td>${r.text}</td><td class="sched-carbs">${r.carbs}</td></tr>`
+  ).join('');
+}
+
+// ── RENDER COMMERCIAL ──────────────────────────────────────────────────
+function renderCommercial() {
+  const card = document.getElementById('commercial-card');
+  card.classList.toggle('hidden', !state.strategies.commercial);
+  if (!state.strategies.commercial) return;
+
+  const { carbsPerHr, durationHours } = getPlanValues();
+  const product = COMMERCIAL_PRODUCTS[state.commercialProduct];
+  const { perHour, total } = calcServings(carbsPerHr, durationHours, product.carbs);
+  const unit = state.commercialProduct === 'mix320' ? 'servings' : 'gels';
+
+  document.getElementById('commercial-sub').textContent =
+    `${product.name} · ${product.carbs}g carbs ${product.note}`;
+  document.getElementById('commercial-info').innerHTML = `
+    <div class="ingredient"><div class="ingredient-amount">${perHour} ×</div><div class="ingredient-name">per hour</div></div>
+    <div class="ingredient"><div class="ingredient-amount">${total}</div><div class="ingredient-name">${unit} total</div></div>`;
 }
