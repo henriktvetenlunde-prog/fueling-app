@@ -1,5 +1,5 @@
 // calc.test.js
-import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcCaffeine, calcSchedule } from './calc.js';
+import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcCaffeine, calcSchedule, FLUID_TARGET_ML } from './calc.js';
 
 let pass = 0; let fail = 0;
 function assert(label, actual, expected) {
@@ -18,10 +18,12 @@ approx('carbs: 2.5h well zone4',      calcCarbs(2.5, 'well', 4),     90);  // 85
 approx('carbs: 45min minimal zone1',  calcCarbs(0.75, 'minimal', 1), 0);
 approx('carbs: 3.5h elite zone5',     calcCarbs(3.5, 'elite', 5),    120); // 110+10
 
-// calcFluids
-approx('fluids: 80kg medium 15C',     calcFluids(80, 'medium', 15),  720, 5);
-approx('fluids: 80kg high 30C',       calcFluids(80, 'high', 30),    1000, 5); // capped
-approx('fluids: 60kg low 10C',        calcFluids(60, 'low', 10),     300, 5);
+// calcFluids — sweat loss estimate (weight × 9ml/kg × profile modifier × heat)
+assert('fluid target constant',        FLUID_TARGET_ML, 350);
+approx('sweat loss: 80kg medium 15C',  calcFluids(80, 'medium', 15),   720, 1);   // 80×9×1.0
+approx('sweat loss: 80kg mod-high 15C',calcFluids(80, 'mod-high', 15), 846, 1);   // 80×9×1.175
+approx('sweat loss: 80kg high 30C',    calcFluids(80, 'high', 30),    1166, 1);   // 80×9×1.35×1.2 — uncapped
+approx('sweat loss: 60kg low 10C',     calcFluids(60, 'low', 10),      378, 1);   // 60×9×0.70
 
 // calcSodium
 approx('sodium: medium 720ml',        calcSodium('medium', 720),     648, 5);
@@ -30,10 +32,12 @@ approx('sodium: high 1000ml',         calcSodium('high', 1000),      1200, 5);
 // calcKcal
 assert('kcal: 75g/hr * 1.5h',        calcKcal(75, 1.5),             450);
 
-// calcTimeline: intervals of 20min, first at 15min
+// calcTimeline: first event at 20min, every 20min
 const tl = calcTimeline(90);
-assert('timeline: first event at 15min',  tl[0], 15);
-assert('timeline: last event <= 90min',   tl[tl.length - 1] <= 90, true);
+assert('timeline: first event at 20min',  tl[0], 20);
+assert('timeline: events for 90min',      tl.join(','), '20,40,60,80');
+assert('timeline: 60min has 3 events',    calcTimeline(60).join(','), '20,40,60');
+assert('timeline: <20min has none',       calcTimeline(19).length, 0);
 
 // calcRecipe — sugar only (ratio ignored, sucrose fixed 1:1)
 const rSugar = calcRecipe(45, 350, 630, 500, { carbSource: 'sugar', gfRatio: 2, sodiumSource: 'table-salt' });
@@ -89,9 +93,11 @@ assert('servings: 45g/hr 1.5h gel100 total', sv3.total, 3); // 67.5/25 = 2.7 →
 assert('caffeine: 80kg', calcCaffeine(80), 350);  // 360 → 14.4 → 14 → 350
 assert('caffeine: 70kg', calcCaffeine(70), 325);  // 315 → 12.6 → 13 → 325
 
-// calcSchedule — DIY drink on + caffeine on, 90min, 45g/hr, 720ml/hr, 80kg
+// calcSchedule — DIY + caffeine, 90min, 45g/hr, 350ml/hr, 80kg
+// bolus = 15% of session total (350×1.5 = 525 → 79ml); 4 events share the
+// remaining 85% (446.25/4 → 112ml each)
 const schDiy = calcSchedule({
-  totalMinutes: 90, carbsPerHr: 45, fluidsPerHr: 720, weightKg: 80,
+  totalMinutes: 90, carbsPerHr: 45, fluidsPerHr: 350, weightKg: 80,
   caffeineOn: true, diyDrinkOn: true, commercialOn: false, product: null,
 });
 assert('schedule diy: row count', schDiy.length, 6);            // caffeine + prestart + 4 events
@@ -99,10 +105,11 @@ assert('schedule diy: caffeine first', schDiy[0].timeLabel, '-1 h');
 assert('schedule diy: caffeine text', schDiy[0].text.includes('350mg'), true);
 assert('schedule diy: caffeine carbs', schDiy[0].carbs, 0);
 assert('schedule diy: prestart label', schDiy[1].timeLabel, '-5 min');
-assert('schedule diy: prestart ml', schDiy[1].text.includes('240ml'), true);
+assert('schedule diy: prestart 15% bolus', schDiy[1].text.includes('79ml'), true);
 assert('schedule diy: prestart carbs', schDiy[1].carbs, 15);
-assert('schedule diy: first event', schDiy[2].timeLabel, '00:15');
-assert('schedule diy: last event', schDiy[5].timeLabel, '01:15');
+assert('schedule diy: event ml 85% split', schDiy[2].text.includes('112ml'), true);
+assert('schedule diy: first event', schDiy[2].timeLabel, '00:20');
+assert('schedule diy: last event', schDiy[5].timeLabel, '01:20');
 
 // calcSchedule — commercial only (gel160 40g), 60min, 90g/hr → 2.25/hr → spacing 25min
 const schCom = calcSchedule({

@@ -10,7 +10,13 @@ const CARB_TABLE = {
 const GI_INDEX = { minimal: 0, moderate: 1, well: 2, elite: 3 };
 const ZONE_BONUS = { 1: 0, 2: 0, 3: 0, 4: 5, 5: 10 };
 
-const SWEAT_ML_PER_KG = { low: 5, 'mod-low': 7, medium: 9, 'mod-high': 11, high: 14 };
+// Hourly fluid intake target. Deliberately below sweat loss — science shows
+// replacing 100% of sweat loss during a workout isn't ideal.
+export const FLUID_TARGET_ML = 350;
+
+// Sweat-loss modifiers relative to the Medium baseline of 9 ml/kg/hr.
+const SWEAT_BASE_ML_PER_KG = 9;
+const SWEAT_MODIFIER = { low: 0.70, 'mod-low': 0.85, medium: 1.0, 'mod-high': 1.175, high: 1.35 };
 const HEAT_MODIFIER = (temp) => {
   if (temp <= 15) return 1.0;
   if (temp < 20) return 1.05;
@@ -32,10 +38,10 @@ export function calcCarbs(durationHours, giLevel, hrZone) {
   return base + bonus;
 }
 
+// Estimated sweat LOSS per hour (informational — intake target is FLUID_TARGET_ML).
 export function calcFluids(weightKg, sweatProfile, tempC) {
-  const base = (SWEAT_ML_PER_KG[sweatProfile] ?? 9) * weightKg;
-  const adjusted = base * HEAT_MODIFIER(tempC);
-  return Math.round(Math.min(adjusted, 1000));
+  const base = SWEAT_BASE_ML_PER_KG * (SWEAT_MODIFIER[sweatProfile] ?? 1.0) * weightKg;
+  return Math.round(base * HEAT_MODIFIER(tempC));
 }
 
 export function calcSodium(sweatProfile, fluidsPerHr) {
@@ -49,7 +55,7 @@ export function calcKcal(carbsPerHr, durationHours) {
 
 export function calcTimeline(totalMinutes) {
   const events = [];
-  let t = 15;
+  let t = 20;
   while (t <= totalMinutes) {
     events.push(t);
     t += 20;
@@ -130,15 +136,20 @@ export function calcSchedule({ totalMinutes, carbsPerHr, fluidsPerHr, weightKg,
   }
 
   const eventCarbs = Math.round(carbsPerHr / 3);
-  const eventMl = Math.round(fluidsPerHr / 3);
 
   if (diyDrinkOn) {
+    // 15% of the session's total fluid goes in a pre-start bolus; the
+    // remaining 85% is split evenly across the timeline events.
+    const sessionMl = fluidsPerHr * (totalMinutes / 60);
+    const bolusMl = Math.round(0.15 * sessionMl);
+    const events = calcTimeline(totalMinutes);
+    const eventMl = events.length ? Math.round((0.85 * sessionMl) / events.length) : 0;
     rows.push({
       timeLabel: '-5 min',
-      text: `Drink ~${eventMl}ml of Homemade Sports Drink ~5 mins before start`,
+      text: `Drink ~${bolusMl}ml of Homemade Sports Drink ~5 mins before start`,
       carbs: eventCarbs,
     });
-    for (const t of calcTimeline(totalMinutes)) {
+    for (const t of events) {
       rows.push({ timeLabel: fmt(t), text: `Drink ~${eventMl}ml of Homemade Sports Drink`, carbs: eventCarbs });
     }
   } else if (commercialOn && product) {
