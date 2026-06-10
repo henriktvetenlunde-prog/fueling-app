@@ -91,6 +91,22 @@
         </div>
 
         <div class="card">
+          <div class="card-title">Carb Target</div>
+          <div class="field-row">
+            <span id="label-custom-carbs">Set a custom carb target</span>
+            <label class="toggle"><input type="checkbox" id="custom-carbs-toggle" aria-labelledby="label-custom-carbs"><span class="toggle-slider"></span></label>
+          </div>
+          <div id="custom-carbs-group" class="hidden">
+            <div class="field-row">
+              <label for="custom-carbs-slider">Target</label>
+              <span class="badge badge-red" id="custom-carbs-label">90 g/hr</span>
+            </div>
+            <input type="range" id="custom-carbs-slider" min="20" max="150" step="5" value="90">
+            <div class="slider-labels"><span>20 G/HR</span><span>150 G/HR</span></div>
+          </div>
+        </div>
+
+        <div class="card">
           <div class="card-title">Training Weather</div>
           <div class="weather-input-row">
             <input type="text" id="location-input" placeholder="Enter city / location…">
@@ -107,10 +123,6 @@
               <label class="toggle"><input type="checkbox" id="strat-caffeine" aria-labelledby="label-caffeine" checked><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span id="label-bicarb">Include Bicarb Strategy</span>
-              <label class="toggle"><input type="checkbox" id="strat-bicarb" aria-labelledby="label-bicarb"><span class="toggle-slider"></span></label>
-            </div>
-            <div class="strategy-row">
               <span id="label-diy-drink">Use DIY Low-Cost Sports Drink</span>
               <label class="toggle"><input type="checkbox" id="strat-diy-drink" aria-labelledby="label-diy-drink" checked><span class="toggle-slider"></span></label>
             </div>
@@ -118,6 +130,14 @@
               <span id="label-commercial">Use Commercial Products</span>
               <label class="toggle"><input type="checkbox" id="strat-commercial" aria-labelledby="label-commercial"><span class="toggle-slider"></span></label>
             </div>
+          </div>
+          <div id="commercial-group" class="hidden">
+            <label for="commercial-product">Commercial Product</label>
+            <select id="commercial-product">
+              <option value="gel100">Maurten Gel 100</option>
+              <option value="gel160" selected>Maurten Gel 160</option>
+              <option value="mix320">Maurten Drink Mix 320</option>
+            </select>
           </div>
         </div>
 
@@ -181,6 +201,18 @@
           </div>
         </div>
 
+        <div class="card" id="schedule-card">
+          <div class="section-heading">Fueling Schedule</div>
+          <table class="schedule-table">
+            <thead>
+              <tr><th>Time</th><th>Fuel Suggestion</th><th>Carbs (g)</th></tr>
+            </thead>
+            <tbody id="schedule-body">
+              <!-- Rendered by JS -->
+            </tbody>
+          </table>
+        </div>
+
         <div class="card" id="recipe-card">
           <div class="recipe-header">
             <span class="recipe-icon">💧</span>
@@ -195,6 +227,19 @@
             <button class="flask-tab" data-flask="full" aria-pressed="false">Entire Prep</button>
           </div>
           <div class="ingredients" id="recipe-ingredients">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <div class="card hidden" id="commercial-card">
+          <div class="recipe-header">
+            <span class="recipe-icon">⚡</span>
+            <div>
+              <div class="recipe-title">Commercial Fueling</div>
+              <div class="recipe-sub" id="commercial-sub"></div>
+            </div>
+          </div>
+          <div class="ingredients" id="commercial-info">
             <!-- Rendered by JS -->
           </div>
         </div>
