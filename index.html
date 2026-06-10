@@ -115,14 +115,40 @@
               <label class="toggle"><input type="checkbox" id="strat-diy-drink" aria-labelledby="label-diy-drink" checked><span class="toggle-slider"></span></label>
             </div>
             <div class="strategy-row">
-              <span id="label-diy-gel">Use DIY Low-Cost Energy Gel</span>
-              <label class="toggle"><input type="checkbox" id="strat-diy-gel" aria-labelledby="label-diy-gel"><span class="toggle-slider"></span></label>
-            </div>
-            <div class="strategy-row">
               <span id="label-commercial">Use Commercial Products</span>
               <label class="toggle"><input type="checkbox" id="strat-commercial" aria-labelledby="label-commercial"><span class="toggle-slider"></span></label>
             </div>
           </div>
+        </div>
+
+        <div class="card" id="diy-config">
+          <div class="section-heading">Homemade Sports Drink</div>
+          <p class="card-sub">Create a budget-friendly fuel 100% tailored to your race/training.</p>
+
+          <label for="carb-source">Carb Ingredients</label>
+          <select id="carb-source">
+            <option value="sugar" selected>Table Sugar Only</option>
+            <option value="sugar-malto">Table Sugar + Maltodextrin</option>
+            <option value="malto-fructose">Maltodextrin + Fructose</option>
+          </select>
+          <p class="field-hint" id="carb-hint"><strong>Best for:</strong> Athletes looking for the cheapest, most convenient way to fuel standard rides/runs</p>
+
+          <div id="gf-ratio-group" class="hidden">
+            <label>Glucose to Fructose Ratio</label>
+            <div class="segmented" id="gf-ratio">
+              <button class="seg-btn active" data-ratio="1.25" aria-pressed="true">1:0.8</button>
+              <button class="seg-btn" data-ratio="2" aria-pressed="false">2:1</button>
+            </div>
+            <p class="field-hint">1:0.8 is common in modern high-carb fueling for maximized uptake, best for gut-trained athletes.</p>
+          </div>
+
+          <label for="sodium-source">Sodium Ingredient</label>
+          <select id="sodium-source">
+            <option value="table-salt" selected>Table Salt (Sodium Chloride)</option>
+            <option value="sea-salt">Sea Salt (mineral rich)</option>
+            <option value="sodium-citrate">Sodium Citrate</option>
+          </select>
+          <p class="field-hint" id="sodium-hint">Table salt has ~388mg sodium per gram. Cheap, easy to dissolve, classic option.</p>
         </div>
 
         <button class="btn-primary" id="btn-to-plan">See Your Plan →</button>
