@@ -15,8 +15,12 @@ const state = {
     caffeine: true,
     bicarb: false,
     diyDrink: true,
-    diyGel: false,
     commercial: false,
+  },
+  diy: {
+    carbSource: 'sugar',        // 'sugar' | 'sugar-malto' | 'malto-fructose'
+    gfRatio: 1.25,              // 1.25 (= 1:0.8) | 2 (= 2:1)
+    sodiumSource: 'table-salt', // 'table-salt' | 'sea-salt' | 'sodium-citrate'
   },
   flaskSize: 500,
 };
@@ -134,7 +138,6 @@ const stratMap = {
   'strat-caffeine':   'caffeine',
   'strat-bicarb':     'bicarb',
   'strat-diy-drink':  'diyDrink',
-  'strat-diy-gel':    'diyGel',
   'strat-commercial': 'commercial',
 };
 Object.entries(stratMap).forEach(([id, key]) => {
@@ -156,6 +159,50 @@ document.getElementById('flask-tabs').querySelectorAll('.flask-tab').forEach(btn
     renderRecipe();
   });
 });
+
+// ── DIY DRINK CONFIG ───────────────────────────────────────────────────
+const CARB_HINTS = {
+  'sugar':          'Athletes looking for the cheapest, most convenient way to fuel standard rides/runs',
+  'sugar-malto':    'Athletes wanting ratio control without buying fructose powder',
+  'malto-fructose': "Athletes aiming for premium-level precision and optimal osmolality who don't mind weighing powders",
+};
+const SODIUM_HINTS = {
+  'table-salt':     'Table salt has ~388mg sodium per gram. Cheap, easy to dissolve, classic option.',
+  'sea-salt':       'Sea salt has ~380mg sodium per gram. Mineral rich, otherwise similar to table salt.',
+  'sodium-citrate': 'Sodium citrate has ~234mg sodium per gram. Gentler on the gut.',
+};
+
+document.getElementById('carb-source').addEventListener('change', e => {
+  state.diy.carbSource = e.target.value;
+  document.getElementById('carb-hint').innerHTML =
+    `<strong>Best for:</strong> ${CARB_HINTS[e.target.value]}`;
+  // Sucrose is fixed 1:1, so the ratio toggle only applies to blends.
+  document.getElementById('gf-ratio-group').classList.toggle('hidden', e.target.value === 'sugar');
+});
+
+document.querySelectorAll('#gf-ratio .seg-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#gf-ratio .seg-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
+    btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
+    state.diy.gfRatio = parseFloat(btn.dataset.ratio);
+  });
+});
+
+document.getElementById('sodium-source').addEventListener('change', e => {
+  state.diy.sodiumSource = e.target.value;
+  document.getElementById('sodium-hint').textContent = SODIUM_HINTS[e.target.value];
+});
+
+// The config card only applies while the DIY drink strategy is on.
+function syncDiyConfigVisibility() {
+  document.getElementById('diy-config').classList.toggle('hidden', !state.strategies.diyDrink);
+}
+document.getElementById('strat-diy-drink').addEventListener('change', syncDiyConfigVisibility);
+syncDiyConfigVisibility();
 
 // ── WEATHER ────────────────────────────────────────────────────────────
 const YR_SYMBOLS = {
@@ -330,12 +377,11 @@ function renderTimeline(eventMinutes, totalMinutes) {
 // ── RENDER RECIPE ──────────────────────────────────────────────────────
 function renderRecipe() {
   const recipeCard = document.getElementById('recipe-card');
-  const showDiy = state.strategies.diyDrink || state.strategies.diyGel;
+  const showDiy = state.strategies.diyDrink;
   recipeCard.classList.toggle('hidden', !showDiy);
   if (!showDiy) return;
 
   const { carbsPerHr, fluidsPerHr, sodiumPerHr, durationHours } = getPlanValues();
-  const diyAdvanced = state.strategies.diyGel;
 
   let flaskMl;
   if (state.flaskSize === 'full') {
@@ -344,30 +390,22 @@ function renderRecipe() {
     flaskMl = state.flaskSize;
   }
 
-  const recipe = calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, diyAdvanced);
+  const recipe = calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, state.diy);
 
-  const ratio = diyAdvanced ? '1:0.8 Ratio' : '1:1 Ratio';
+  const ratioLabel = state.diy.carbSource === 'sugar'
+    ? '1:1'
+    : (state.diy.gfRatio === 2 ? '2:1' : '1:0.8');
   const label = state.flaskSize === 'full'
     ? `Entire prep (${Math.round(durationHours * 10) / 10}h)`
     : `Per ${flaskMl}ml Flask`;
 
-  document.getElementById('recipe-title').textContent =
-    state.strategies.diyDrink ? 'Your Homemade Sports Drink Recipe' : 'Your Homemade Energy Gel Recipe';
-  document.getElementById('recipe-sub').textContent =
-    `${label} · ${ratio} · Overall G:F is ${diyAdvanced ? '1:0.80' : '1:1'}`;
+  document.getElementById('recipe-sub').textContent = `${label} · G:F ${ratioLabel}`;
 
-  const ingr = recipe.sugarG !== null
-    ? [
-        { amount: `${recipe.waterMl}ml`, name: 'Plain Water', isWater: true },
-        { amount: `${recipe.sugarG}g`,   name: 'Table Sugar', isWater: false },
-        { amount: `${recipe.saltG}g`,    name: 'Table Salt',  isWater: false },
-      ]
-    : [
-        { amount: `${recipe.waterMl}ml`,      name: 'Plain Water',  isWater: true },
-        { amount: `${recipe.maltodextrinG}g`,  name: 'Maltodextrin', isWater: false },
-        { amount: `${recipe.fructoseG}g`,      name: 'Fructose',     isWater: false },
-        { amount: `${recipe.saltG}g`,          name: 'Table Salt',   isWater: false },
-      ];
+  const ingr = [
+    { amount: `${recipe.waterMl}ml`, name: 'Plain Water', isWater: true },
+    ...recipe.carbs.map(c => ({ amount: `${c.grams}g`, name: c.name, isWater: false })),
+    { amount: `${recipe.saltG}g`, name: recipe.saltName, isWater: false },
+  ];
 
   document.getElementById('recipe-ingredients').innerHTML = ingr.map(i =>
     `<div class="ingredient">
