@@ -339,11 +339,13 @@ function getPlanValues() {
     : calcCarbs(durationHours, state.giLevel, state.hrZone);
   const fluidsPerHr = FLUID_TARGET_ML;
   const sweatLossPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
-  const sodiumPerHr = calcSodium(state.sweatRate, fluidsPerHr);
+  // Sodium replaces sweat losses, so it scales with the loss estimate —
+  // not with the (deliberately lower) 350ml/hr intake target.
+  const sodiumPerHr = calcSodium(state.sweatRate, sweatLossPerHr);
   const totalKcal = calcKcal(carbsPerHr, durationHours);
   const timeline = calcTimeline(totalMinutes);
 
-  return { totalMinutes, carbsPerHr, fluidsPerHr, sweatLossPerHr, sodiumPerHr, totalKcal, timeline };
+  return { totalMinutes, durationHours, carbsPerHr, fluidsPerHr, sweatLossPerHr, sodiumPerHr, totalKcal, timeline };
 }
 
 function renderGauges(carbsPerHr, fluidsPerHr, sodiumPerHr, sweatLossPerHr) {
