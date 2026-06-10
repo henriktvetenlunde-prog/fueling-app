@@ -57,30 +57,45 @@ export function calcTimeline(totalMinutes) {
   return events;
 }
 
-// diyAdvanced: false = table sugar (1:1), true = maltodextrin+fructose (1:0.8)
-export function calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, diyAdvanced) {
+// Sodium content per gram of each sodium ingredient (mg Na / g)
+const SODIUM_MG_PER_G = { 'table-salt': 388, 'sea-salt': 380, 'sodium-citrate': 234 };
+const SODIUM_NAMES = { 'table-salt': 'Table Salt', 'sea-salt': 'Sea Salt', 'sodium-citrate': 'Sodium Citrate' };
+
+// Returns ingredient amounts for a given flaskMl.
+// diyConfig: { carbSource: 'sugar'|'sugar-malto'|'malto-fructose',
+//              gfRatio: 1.25 (=1:0.8) | 2 (=2:1),
+//              sodiumSource: 'table-salt'|'sea-salt'|'sodium-citrate' }
+export function calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, diyConfig) {
+  const { carbSource = 'sugar', gfRatio = 1.25, sodiumSource = 'table-salt' } = diyConfig ?? {};
   const flasksPerHr = fluidsPerHr / flaskMl;
   const carbsPerFlask = carbsPerHr / flasksPerHr;
   const sodiumPerFlask = sodiumPerHr / flasksPerHr;
-  const saltG = +(sodiumPerFlask / 388).toFixed(1);  // 388mg Na per g table salt
+  const round1 = (n) => +n.toFixed(1);
 
-  if (!diyAdvanced) {
-    return {
-      waterMl: flaskMl,
-      sugarG: +carbsPerFlask.toFixed(1),
-      maltodextrinG: null,
-      fructoseG: null,
-      saltG,
-    };
+  let carbs;
+  if (carbSource === 'sugar') {
+    // Sucrose is inherently 1:1 G:F — ratio is ignored.
+    carbs = [{ name: 'Table Sugar', grams: round1(carbsPerFlask) }];
+  } else if (carbSource === 'sugar-malto') {
+    // Sugar supplies all fructose (half its mass); malto tops up glucose to hit gfRatio.
+    const sugar = (2 * carbsPerFlask) / (gfRatio + 1);
+    carbs = [
+      { name: 'Table Sugar',  grams: round1(sugar) },
+      { name: 'Maltodextrin', grams: round1(carbsPerFlask - sugar) },
+    ];
   } else {
-    const maltoG = +(carbsPerFlask / 1.8).toFixed(1);
-    const fructG = +(maltoG * 0.8).toFixed(1);
-    return {
-      waterMl: flaskMl,
-      sugarG: null,
-      maltodextrinG: maltoG,
-      fructoseG: fructG,
-      saltG,
-    };
+    // malto-fructose: direct split at gfRatio.
+    const malto = (carbsPerFlask * gfRatio) / (gfRatio + 1);
+    carbs = [
+      { name: 'Maltodextrin', grams: round1(malto) },
+      { name: 'Fructose',     grams: round1(carbsPerFlask - malto) },
+    ];
   }
+
+  return {
+    waterMl: flaskMl,
+    carbs,
+    saltName: SODIUM_NAMES[sodiumSource],
+    saltG: round1(sodiumPerFlask / SODIUM_MG_PER_G[sodiumSource]),
+  };
 }
