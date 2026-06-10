@@ -40,8 +40,17 @@ function showTab(tabId) {
   const isInputs = tabId === 'inputs';
   document.getElementById('panel-inputs').classList.toggle('hidden', !isInputs);
   document.getElementById('panel-plan').classList.toggle('hidden', isInputs);
-  document.getElementById('tab-inputs').classList.toggle('active', isInputs);
-  document.getElementById('tab-plan').classList.toggle('active', !isInputs);
+
+  const tabInputs = document.getElementById('tab-inputs');
+  const tabPlan = document.getElementById('tab-plan');
+  tabInputs.classList.toggle('active', isInputs);
+  tabPlan.classList.toggle('active', !isInputs);
+  tabInputs.setAttribute('aria-selected', String(isInputs));
+  tabPlan.setAttribute('aria-selected', String(!isInputs));
+  // Roving tabindex: only the active tab is a tab stop.
+  tabInputs.tabIndex = isInputs ? 0 : -1;
+  tabPlan.tabIndex = isInputs ? -1 : 0;
+
   if (!isInputs) renderPlan();
 }
 
@@ -49,6 +58,19 @@ document.getElementById('btn-to-inputs').addEventListener('click', () => showScr
 document.getElementById('btn-to-plan').addEventListener('click', () => { showScreen('screen-main'); showTab('plan'); });
 document.getElementById('tab-inputs').addEventListener('click', () => showTab('inputs'));
 document.getElementById('tab-plan').addEventListener('click', () => showTab('plan'));
+
+// Arrow-key navigation for the tablist (WAI-ARIA tabs pattern).
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return;
+  e.preventDefault();
+  const onInputs = document.getElementById('tab-inputs').classList.contains('active');
+  let next;
+  if (e.key === 'Home') next = 'inputs';
+  else if (e.key === 'End') next = 'plan';
+  else next = onInputs ? 'plan' : 'inputs'; // only two tabs, so either arrow toggles
+  showTab(next);
+  document.getElementById(`tab-${next}`).focus();
+});
 
 // ── PROFILE SCREEN ─────────────────────────────────────────────────────
 const weightInput = document.getElementById('weight-input');
@@ -60,8 +82,12 @@ weightInput.addEventListener('input', () => {
 document.querySelectorAll('.unit-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     if (btn.dataset.unit === state.weightUnit) return;
-    document.querySelectorAll('.unit-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.unit-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     state.weightUnit = btn.dataset.unit;
     // weightKg stays canonical; re-render the display in the new unit.
     weightInput.value = state.weightUnit === 'lbs'
@@ -93,8 +119,12 @@ document.getElementById('duration-minutes').addEventListener('input', e => {
 
 document.getElementById('zone-picker').querySelectorAll('.zone-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.zone-btn').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     state.hrZone = parseInt(btn.dataset.zone);
   });
 });
@@ -116,8 +146,12 @@ Object.entries(stratMap).forEach(([id, key]) => {
 // Flask tabs
 document.getElementById('flask-tabs').querySelectorAll('.flask-tab').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.flask-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.flask-tab').forEach(b => {
+      b.classList.remove('active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('active');
+    btn.setAttribute('aria-pressed', 'true');
     state.flaskSize = btn.dataset.flask === 'full' ? 'full' : parseInt(btn.dataset.flask);
     renderRecipe();
   });

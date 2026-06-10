@@ -171,6 +171,12 @@ input[type="range"] {
 .btn-secondary:hover { background: var(--red-dark); }
 .btn-secondary:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
 
+/* === KEYBOARD FOCUS (toggle/tab controls) === */
+.tab:focus-visible,
+.unit-btn:focus-visible,
+.zone-btn:focus-visible,
+.flask-tab:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+
 /* === TABS === */
 .tabs {
   display: flex;
@@ -183,7 +189,10 @@ input[type="range"] {
   flex: 1;
   text-align: center;
   padding: 10px;
+  border: none;
+  background: transparent;
   border-radius: 9px;
+  font-family: 'Lato', sans-serif;
   font-size: 14px;
   font-weight: 700;
   color: var(--muted);
