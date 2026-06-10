@@ -489,7 +489,8 @@ function renderCommercial() {
   const { carbsPerHr, durationHours } = getPlanValues();
   const product = COMMERCIAL_PRODUCTS[state.commercialProduct];
   const { perHour, total } = calcServings(carbsPerHr, durationHours, product.carbs);
-  const unit = state.commercialProduct === 'mix320' ? 'servings' : 'gels';
+  const base = state.commercialProduct === 'mix320' ? 'serving' : 'gel';
+  const unit = total === 1 ? base : `${base}s`;
 
   document.getElementById('commercial-sub').textContent =
     `${product.name} · ${product.carbs}g carbs ${product.note}`;
