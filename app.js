@@ -339,7 +339,7 @@ function getPlanValues() {
     : calcCarbs(durationHours, state.giLevel, state.hrZone);
   const fluidsPerHr = FLUID_TARGET_ML;
   const sweatLossPerHr = calcFluids(state.weightKg, state.sweatRate, tempC);
-  const sodiumPerHr = calcSodium(state.sweatRate, sweatLossPerHr);
+  const sodiumPerHr = calcSodium(state.sweatRate, fluidsPerHr);
   const totalKcal = calcKcal(carbsPerHr, durationHours);
   const timeline = calcTimeline(totalMinutes);
 
