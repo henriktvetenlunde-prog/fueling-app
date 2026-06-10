@@ -1,5 +1,5 @@
 // calc.test.js
-import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe } from './calc.js';
+import { calcCarbs, calcFluids, calcSodium, calcKcal, calcTimeline, calcRecipe, calcServings, calcCaffeine, calcSchedule } from './calc.js';
 
 let pass = 0; let fail = 0;
 function assert(label, actual, expected) {
@@ -73,5 +73,55 @@ approx('sea salt 380mg/g',  rSea.saltG, 2.4, 0.1);   // 900/380
 const rCit = calcRecipe(45, 350, 630, 500, { carbSource: 'sugar', gfRatio: 1.25, sodiumSource: 'sodium-citrate' });
 assert('citrate name',      rCit.saltName, 'Sodium Citrate');
 approx('citrate 234mg/g',   rCit.saltG, 3.8, 0.1);   // 900/234
+
+// calcServings
+const sv1 = calcServings(90, 2, 40);
+approx('servings: 90g/hr gel160 per hour', sv1.perHour, 2.3, 0.05);
+assert('servings: 90g/hr 2h gel160 total', sv1.total, 5);   // 180/40 = 4.5 → ceil 5
+const sv2 = calcServings(80, 1, 80);
+approx('servings: 80g/hr mix320 per hour', sv2.perHour, 1, 0.05);
+assert('servings: 80g/hr 1h mix320 total', sv2.total, 1);
+const sv3 = calcServings(45, 1.5, 25);
+approx('servings: 45g/hr gel100 per hour', sv3.perHour, 1.8, 0.05);
+assert('servings: 45g/hr 1.5h gel100 total', sv3.total, 3); // 67.5/25 = 2.7 → ceil 3
+
+// calcCaffeine — 4.5mg/kg rounded to nearest 25mg
+assert('caffeine: 80kg', calcCaffeine(80), 350);  // 360 → 14.4 → 14 → 350
+assert('caffeine: 70kg', calcCaffeine(70), 325);  // 315 → 12.6 → 13 → 325
+
+// calcSchedule — DIY drink on + caffeine on, 90min, 45g/hr, 720ml/hr, 80kg
+const schDiy = calcSchedule({
+  totalMinutes: 90, carbsPerHr: 45, fluidsPerHr: 720, weightKg: 80,
+  caffeineOn: true, diyDrinkOn: true, commercialOn: false, product: null,
+});
+assert('schedule diy: row count', schDiy.length, 6);            // caffeine + prestart + 4 events
+assert('schedule diy: caffeine first', schDiy[0].timeLabel, '-1 h');
+assert('schedule diy: caffeine text', schDiy[0].text.includes('350mg'), true);
+assert('schedule diy: caffeine carbs', schDiy[0].carbs, 0);
+assert('schedule diy: prestart label', schDiy[1].timeLabel, '-5 min');
+assert('schedule diy: prestart ml', schDiy[1].text.includes('240ml'), true);
+assert('schedule diy: prestart carbs', schDiy[1].carbs, 15);
+assert('schedule diy: first event', schDiy[2].timeLabel, '00:15');
+assert('schedule diy: last event', schDiy[5].timeLabel, '01:15');
+
+// calcSchedule — commercial only (gel160 40g), 60min, 90g/hr → 2.25/hr → spacing 25min
+const schCom = calcSchedule({
+  totalMinutes: 60, carbsPerHr: 90, fluidsPerHr: 720, weightKg: 80,
+  caffeineOn: false, diyDrinkOn: false, commercialOn: true,
+  product: { name: 'Maurten Gel 160', carbs: 40 },
+});
+assert('schedule commercial: row count', schCom.length, 2);     // 00:25, 00:50
+assert('schedule commercial: first', schCom[0].timeLabel, '00:25');
+assert('schedule commercial: second', schCom[1].timeLabel, '00:50');
+assert('schedule commercial: text', schCom[0].text, 'Take 1 × Maurten Gel 160');
+assert('schedule commercial: carbs', schCom[0].carbs, 40);
+
+// calcSchedule — neither strategy: generic carb rows at timeline events
+const schGen = calcSchedule({
+  totalMinutes: 60, carbsPerHr: 60, fluidsPerHr: 720, weightKg: 80,
+  caffeineOn: false, diyDrinkOn: false, commercialOn: false, product: null,
+});
+assert('schedule generic: row count', schGen.length, 3);        // 15, 35, 55
+assert('schedule generic: text', schGen[0].text.includes('20g carbs'), true);
 
 console.log(`\n${pass} passed, ${fail} failed`);

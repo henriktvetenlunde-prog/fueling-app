@@ -99,3 +99,59 @@ export function calcRecipe(carbsPerHr, fluidsPerHr, sodiumPerHr, flaskMl, diyCon
     saltG: round1(sodiumPerFlask / SODIUM_MG_PER_G[sodiumSource]),
   };
 }
+
+// Commercial product servings to hit the carb target.
+export function calcServings(carbsPerHr, durationHours, carbsPerServing) {
+  const perHour = +(carbsPerHr / carbsPerServing).toFixed(1);
+  const total = Math.ceil((carbsPerHr * durationHours) / carbsPerServing);
+  return { perHour, total };
+}
+
+// Caffeine pre-load: 4.5mg/kg (midpoint of 4-5mg/kg), nearest 25mg.
+export function calcCaffeine(weightKg) {
+  return Math.round((4.5 * weightKg) / 25) * 25;
+}
+
+// Ordered fueling-schedule rows: [{ timeLabel, text, carbs }].
+// The 20-min event rhythm means 3 events/hour, so each event carries 1/3
+// of the hourly carb and fluid targets.
+export function calcSchedule({ totalMinutes, carbsPerHr, fluidsPerHr, weightKg,
+                               caffeineOn, diyDrinkOn, commercialOn, product }) {
+  const rows = [];
+  const fmt = (m) =>
+    `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+
+  if (caffeineOn) {
+    rows.push({
+      timeLabel: '-1 h',
+      text: `Caffeine Pre-load: ~${calcCaffeine(weightKg)}mg (pill/coffee)`,
+      carbs: 0,
+    });
+  }
+
+  const eventCarbs = Math.round(carbsPerHr / 3);
+  const eventMl = Math.round(fluidsPerHr / 3);
+
+  if (diyDrinkOn) {
+    rows.push({
+      timeLabel: '-5 min',
+      text: `Drink ~${eventMl}ml of Homemade Sports Drink ~5 mins before start`,
+      carbs: eventCarbs,
+    });
+    for (const t of calcTimeline(totalMinutes)) {
+      rows.push({ timeLabel: fmt(t), text: `Drink ~${eventMl}ml of Homemade Sports Drink`, carbs: eventCarbs });
+    }
+  } else if (commercialOn && product) {
+    const perHour = carbsPerHr / product.carbs;
+    const spacing = Math.max(5, Math.round((60 / perHour) / 5) * 5);
+    for (let t = spacing; t <= totalMinutes; t += spacing) {
+      rows.push({ timeLabel: fmt(t), text: `Take 1 × ${product.name}`, carbs: product.carbs });
+    }
+  } else {
+    for (const t of calcTimeline(totalMinutes)) {
+      rows.push({ timeLabel: fmt(t), text: `~${eventCarbs}g carbs (fuel of your choice)`, carbs: eventCarbs });
+    }
+  }
+
+  return rows;
+}
